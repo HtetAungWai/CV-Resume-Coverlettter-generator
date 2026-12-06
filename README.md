@@ -1,7 +1,8 @@
 # TechBridge CV Builder
 
-An interactive workshop site and document builder for **CVs, resumes and cover letters**, built for a TechBridge university tech club workshop. Plain HTML, CSS and JavaScript: no build step, no backend, no cost.
+An interactive workshop site and document builder for **CVs, resumes and cover letters**, built for a TechBridge university tech club workshop. Plain HTML, CSS and JavaScript: no build step and no cost. The only server part is an optional Cloudflare Worker for the AI button.
 
+**Live site: [htetaungwai.github.io/CV-Resume-Coverlettter-generator](https://htetaungwai.github.io/CV-Resume-Coverlettter-generator/)**
 
 
 ## What it does
@@ -39,6 +40,26 @@ No login and no API key for users. The page sends the request to a small Cloudfl
 Browser --(prompt)--> Cloudflare Worker --> limits check --> OpenRouter free model --> text back
 ```
 
+The Worker allows **8 AI requests per visitor per day** and **300 per day in total**, with prompts up to 6,000 characters (set at the top of `worker/worker.js`).
+
+To set it up for your own copy:
+
+1. Get a free API key from [OpenRouter](https://openrouter.ai/keys).
+2. Deploy the Worker from the `worker/` folder:
+   ```bash
+   cd worker
+   npx wrangler deploy
+   npx wrangler secret put OPENROUTER_KEY
+   ```
+3. Put your Worker URL in `js/config.js`:
+   ```js
+   AI_ENDPOINT: "https://tb-cv-ai.YOUR-SUBDOMAIN.workers.dev/"
+   ```
+4. Optional: add your site's address to `ORIGINS` in `worker/worker.js` so only your site can use the Worker.
+5. Optional: for daily limits that survive Worker restarts, create a KV namespace (`npx wrangler kv namespace create LIMITS`) and paste its id into `wrangler.toml`. Without it, limits are kept in memory on a best-effort basis.
+
+If `AI_ENDPOINT` is empty, the rest of the site still works; the AI button just shows a "not configured" message.
+
 
 ## Project structure
 
@@ -47,7 +68,7 @@ index.html        page markup
 css/styles.css    styles (TechBridge palette, dark mode)
 js/site.js        workshop content tabs
 js/builder.js     document builder, ordering, photo, exports, AI
-js/config.js      public settings (webhook URL)
+js/config.js      public settings (AI Worker URL)
 worker/           Cloudflare Worker that holds the AI key (worker.js, wrangler.toml)
 ```
 
